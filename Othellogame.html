@@ -1,0 +1,203 @@
+<html>
+<script>
+var blackBackground;
+var gap = 3;
+var cellWidth = 59;
+var discLayer;
+var turn = 1;
+var scorelabel;
+var end = false;
+
+var discs = [
+    [0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0],
+    [0,0,0,2,1,0,0,0],
+    [0,0,0,1,2,0,0,0],
+    [0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0]
+];
+
+window.onload = function() {
+    scorelabel = document.getElementById("score");
+    blackBackground = document.getElementById("blackBackground");
+    discLayer = document.getElementById("discLayer");
+
+    var size = cellWidth * 8 + (gap * 9);
+    blackBackground.style.width  = size + "px";
+    blackBackground.style.height = size + "px";
+
+    discLayer.style.width  = size + "px";
+    discLayer.style.height = size + "px";
+    discLayer.style.pointerEvents = "none";
+
+    drawPinkSquares();
+    drawDiscs();
+};
+
+function drawPinkSquares() {
+    for (var j = 0; j < 8; j++) {
+        for (var i = 0; i < 8; i++) {
+            var pinkSquare = document.createElement("div");
+            pinkSquare.style.position = "absolute";
+            pinkSquare.style.width  = cellWidth + "px";
+            pinkSquare.style.height = cellWidth + "px";
+            pinkSquare.style.backgroundColor = "pink";
+            pinkSquare.style.left = (cellWidth + gap) * i + gap + "px";
+            pinkSquare.style.top  = (cellWidth + gap) * j + gap + "px";
+            pinkSquare.setAttribute("onclick", "clickedSquare("+j+", "+i+")");
+            blackBackground.appendChild(pinkSquare);
+        }
+    }
+}
+
+function clickedSquare(j, i) {
+    if (end) return;
+    if (discs[j][i] != 0) return;
+
+    if (canclick(turn, j, i) == true) {
+        var add = getaffecteddiscs(turn, j, i);
+        flipdiscs(add);
+        discs[j][i] = turn;
+
+        if (turn == 1 && canmove(2)) turn = 2;
+        else if (turn == 2 && canmove(1)) turn = 1;
+
+        if (canmove(1) == false && canmove(2) == false) {
+            alert("Game over!");
+            end = true;
+        }
+
+        drawDiscs();
+        redo();
+    }
+}
+
+function canmove(id) {
+    for (var j = 0; j < 8; j++) {
+        for (var i = 0; i < 8; i++) {
+            if (canclick(id, j, i)) return true;
+        }
+    }
+    return false;
+}
+
+function redo() {
+    var a = 0;
+    var b = 0;
+    for (var j = 0; j < 8; j++) {
+        for (var i = 0; i < 8; i++) {
+            var value = discs[j][i];
+            if (value == 1) a += 1;
+            else if (value == 2) b += 1;
+        }
+    }
+    scorelabel.innerHTML = "Black: " + a + " White: " + b;
+}
+
+function canclick(id, j, i) {
+    var add = getaffecteddiscs(id, j, i);
+    return add.length != 0;
+}
+
+function getAffectedDiscs(id, j, i) {
+    const affected = [];
+    const height = discs.length;
+    const width = discs[0].length;
+
+    function scanDirection(dj, di) {
+        const candidates = [];
+        let row = j + dj;
+        let col = i + di;
+
+        while (row >= 0 && row < height && col >= 0 && col < width) {
+            const value = discs[row][col];
+
+            if (value === 0) {
+                return;
+            }
+
+            if (value === id) {
+                affected.push(...candidates);
+                return;
+            }
+
+            candidates.push({ j: row, i: col });
+            row += dj;
+            col += di;
+        }
+    }
+
+    const directions = [
+        [0, 1],   // right
+        [0, -1],  // left
+        [1, 0],   // down
+        [-1, 0],  // up
+        [1, -1],  // down-left
+        [-1, -1], // up-left
+        [1, 1],   // down-right
+        [-1, 1],  // up-right
+    ];
+
+    for (const [dj, di] of directions) {
+        scanDirection(dj, di);
+    }
+
+    return affected;
+}
+
+function flipDiscs(affectedDiscs) {
+    for (const point of affectedDiscs) {
+        const current = discs[point.j][point.i];
+        discs[point.j][point.i] = current === 1 ? 2 : 1;
+    }
+}
+
+function drawDiscs() {
+    discLayer.innerHTML = "";
+    for (var j = 0; j < 8; j++) {
+        for (var i = 0; i < 8; i++) {
+            var valoare = discs[j][i];
+            if (valoare != 0) {
+                var disc = document.createElement("div");
+                disc.style.position = "absolute";
+                disc.style.width  = cellWidth + "px";
+                disc.style.height = cellWidth + "px";
+                disc.style.borderRadius = "50%";
+                disc.style.left = (cellWidth + gap) * i + gap + "px";
+                disc.style.top  = (cellWidth + gap) * j + gap + "px";
+                if (valoare == 1) {
+                    disc.style.backgroundColor = "black";
+                } else if (valoare == 2) {
+                    disc.style.backgroundColor = "white";
+                }
+                discLayer.appendChild(disc);
+            }
+        }
+    }
+}
+
+function getaffecteddiscs(id, j, i) {
+    return getAffectedDiscs(id, j, i);
+}
+
+function flipdiscs(arr) {
+    flipDiscs(arr);
+}
+
+</script>
+
+<div id="blackBackground"
+     style="position:absolute; left:0; top:0; background-color:black;">
+</div>
+
+<div id="discLayer"
+     style="position:absolute; left:0; top:0; pointer-events:none;"></div>
+
+<div id="score"
+     style="position:absolute; top:500px; width:500px; font-size:50px; color:black;">
+    Black: 2 White: 2
+</div>
+
+</html>
